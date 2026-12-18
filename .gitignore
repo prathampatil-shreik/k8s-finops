@@ -1,0 +1,16 @@
+target/
+*.class
+*.jar
+.idea/
+.vscode/
+*.iml
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+kubeconfig
+*.log
+build/
+out/
+evidence/

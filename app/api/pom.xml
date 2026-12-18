@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+        Spring Boot parent manages all dependency versions.
+        We inherit plugin defaults (compiler, surefire, spring-boot-maven-plugin).
+        Never override a managed version unless you have a specific reason.
+    -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.3.0</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.finops</groupId>
+    <artifactId>finops-api</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <name>finops-api</name>
+    <description>FinOps Task Processing Platform - API Service</description>
+
+    <properties>
+        <java.version>21</java.version>
+    </properties>
+
+    <dependencies>
+
+        <!-- ── Core web: embeds Tomcat, enables @RestController ── -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!--
+            Redis: provides RedisTemplate and ReactiveRedisTemplate.
+            Uses Lettuce as the default connection driver (async, thread-safe).
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+
+        <!--
+            Actuator: exposes /actuator/health, /actuator/info, /actuator/prometheus.
+            Kubernetes liveness and readiness probes will hit /actuator/health.
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
+        <!--
+            Micrometer Prometheus registry: translates all Micrometer meters
+            (counters, timers, gauges) into the Prometheus text exposition format
+            served at /actuator/prometheus.
+        -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
+        </dependency>
+
+        <!--
+            Validation: enables @Valid on controller method parameters and
+            @NotBlank / @Size / @Pattern on model fields.
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <!-- ── Test scope ── -->
+
+        <!--
+            Spring Boot Test: includes JUnit 5, Mockito, AssertJ, MockMvc,
+            and @SpringBootTest for full-context integration tests.
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+
+
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!--
+                spring-boot-maven-plugin repackages the compiled JAR into a
+                fat/uber JAR that contains all dependencies and an embedded
+                Tomcat server. `java -jar finops-api.jar` is all you need to run it.
+                The <layers> element enables layer-aware JAR packaging which
+                produces more efficient Docker image builds (dependencies layer
+                rarely changes; application classes layer changes on every build).
+            -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <layers>
+                        <enabled>true</enabled>
+                    </layers>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

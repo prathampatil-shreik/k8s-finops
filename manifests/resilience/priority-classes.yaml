@@ -1,0 +1,35 @@
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: finops-critical
+value: 1000000
+globalDefault: false
+preemptionPolicy: PreemptLowerPriority
+description: "Critical infrastructure: Redis. Must stay up for API and worker to function."
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: finops-high
+value: 900000
+globalDefault: false
+preemptionPolicy: PreemptLowerPriority
+description: "High priority: API. Serves live traffic; HPA depends on it being schedulable."
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: finops-standard
+value: 500000
+globalDefault: false
+preemptionPolicy: PreemptLowerPriority
+description: "Standard priority: Worker. Event-driven; KEDA scales from zero so brief scheduling delay is acceptable."
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: finops-low
+value: 100000
+globalDefault: false
+preemptionPolicy: PreemptLowerPriority
+description: "Low priority: Frontend and batch/test jobs. Stateless; can be preempted without data loss."

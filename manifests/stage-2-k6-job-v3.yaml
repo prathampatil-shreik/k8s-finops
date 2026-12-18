@@ -1,0 +1,42 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: stage-2-k6-test-v3
+  namespace: finops
+  labels:
+    project: k8s-finops
+    stage: stage-2
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 480
+  template:
+    metadata:
+      labels:
+        app: stage-2-k6-test-v3
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: k6
+          image: grafana/k6:2.2.0
+          imagePullPolicy: IfNotPresent
+          command:
+            - k6
+            - run
+            - /scripts/stage-2-ramp-spike.js
+          env:
+            - name: BASE_URL
+              value: "http://api.finops.svc.cluster.local:8080"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: test-script
+              mountPath: /scripts
+      volumes:
+        - name: test-script
+          configMap:
+            name: stage-2-k6-script

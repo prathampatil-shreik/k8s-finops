@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinOps Task Processing Platform</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div class="header-inner">
+            <h1>⚙ FinOps Task Processing Platform</h1>
+            <span id="refresh-indicator" class="refresh-dot" title="Auto-refreshing every 3s"></span>
+        </div>
+    </header>
+
+    <main>
+        <!-- Stats row -->
+        <section class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-label">Total</span>
+                <span class="stat-value" id="stat-total">—</span>
+            </div>
+            <div class="stat-card pending">
+                <span class="stat-label">Pending</span>
+                <span class="stat-value" id="stat-pending">—</span>
+            </div>
+            <div class="stat-card processing">
+                <span class="stat-label">Processing</span>
+                <span class="stat-value" id="stat-processing">—</span>
+            </div>
+            <div class="stat-card completed">
+                <span class="stat-label">Completed</span>
+                <span class="stat-value" id="stat-completed">—</span>
+            </div>
+            <div class="stat-card failed">
+                <span class="stat-label">Failed</span>
+                <span class="stat-value" id="stat-failed">—</span>
+            </div>
+            <div class="stat-card queue">
+                <span class="stat-label">Queue Depth</span>
+                <span class="stat-value" id="stat-queue">—</span>
+            </div>
+        </section>
+
+        <!-- Submit form -->
+        <section class="card">
+            <h2>Submit Task</h2>
+            <form id="task-form">
+                <div class="form-row">
+                    <input type="text" id="task-name" placeholder="Task name" maxlength="100" required>
+                    <input type="text" id="task-payload" placeholder="Payload (optional)" maxlength="1000">
+                    <button type="submit">Submit</button>
+                </div>
+                <p id="form-message" class="form-message"></p>
+            </form>
+        </section>
+
+        <!-- Task table -->
+        <section class="card">
+            <div class="table-header">
+                <h2>Tasks</h2>
+                <div class="filter-row">
+                    <button class="filter-btn active" data-filter="ALL">All</button>
+                    <button class="filter-btn" data-filter="PENDING">Pending</button>
+                    <button class="filter-btn" data-filter="PROCESSING">Processing</button>
+                    <button class="filter-btn" data-filter="COMPLETED">Completed</button>
+                    <button class="filter-btn" data-filter="FAILED">Failed</button>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table id="task-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Status</th>
+                            <th>Created</th>
+                            <th>Duration (ms)</th>
+                            <th>Retries</th>
+                        </tr>
+                    </thead>
+                    <tbody id="task-tbody"></tbody>
+                </table>
+                <p id="empty-msg" class="empty-msg hidden">No tasks found.</p>
+            </div>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>

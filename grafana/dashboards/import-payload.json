@@ -1,0 +1,248 @@
+﻿{"dashboard":{
+  "title": "Kubernetes FinOps - Cost and Resource Efficiency",
+  "uid": "k8s-finops-stage5",
+  "schemaVersion": 38,
+  "version": 2,
+  "refresh": "60s",
+  "time": { "from": "now-24h", "to": "now" },
+  "tags": ["finops", "opencost", "cost"],
+  "templating": { "list": [] },
+  "panels": [
+    {
+      "id": 1,
+      "title": "finops - Total Cost 24h (USD)",
+      "description": "CPU + RAM + PV cost for finops namespace. Pricing: $0.04/core-hr, $0.005/GB-hr (local Kind lab).",
+      "type": "stat",
+      "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD", "decimals": 4,
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 0.05 },
+            { "color": "red", "value": 0.20 }
+          ]}
+        }
+      },
+      "targets": [{
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "expr": "sum(kube_pod_container_resource_requests{namespace=\"finops\",resource=\"cpu\",container!=\"\"}) * 0.04 / 24 + sum(kube_pod_container_resource_requests{namespace=\"finops\",resource=\"memory\",container!=\"\"}) / 1073741824 * 0.005 / 24",
+        "legendFormat": "Total Cost",
+        "instant": true
+      }]
+    },
+    {
+      "id": 2,
+      "title": "finops - CPU Cost 24h (USD)",
+      "type": "stat",
+      "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none" },
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 4 } },
+      "targets": [{
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "expr": "sum(kube_pod_container_resource_requests{namespace=\"finops\",resource=\"cpu\",container!=\"\"}) * 0.04 / 24",
+        "legendFormat": "CPU Cost",
+        "instant": true
+      }]
+    },
+    {
+      "id": 3,
+      "title": "finops - Memory Cost 24h (USD)",
+      "type": "stat",
+      "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none" },
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 4 } },
+      "targets": [{
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "expr": "sum(kube_pod_container_resource_requests{namespace=\"finops\",resource=\"memory\",container!=\"\"}) / 1073741824 * 0.005 / 24",
+        "legendFormat": "Memory Cost",
+        "instant": true
+      }]
+    },
+    {
+      "id": 4,
+      "title": "finops - Storage (PV) Cost 24h (USD)",
+      "description": "PV cost: $0.0001/GB-hr. Redis PVC = 1Gi.",
+      "type": "stat",
+      "gridPos": { "x": 12, "y": 0, "w": 4, "h": 4 },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none" },
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 5 } },
+      "targets": [{
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "expr": "sum(kubelet_volume_stats_capacity_bytes{namespace=\"finops\"}) / 1073741824 * 0.0001 / 24",
+        "legendFormat": "PV Cost",
+        "instant": true
+      }]
+    },
+    {
+      "id": 5,
+      "title": "finops - CPU Efficiency",
+      "description": "CPU usage / CPU requested. Low = over-provisioned.",
+      "type": "gauge",
+      "gridPos": { "x": 16, "y": 0, "w": 4, "h": 4 },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit", "min": 0, "max": 1,
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "red", "value": null },
+            { "color": "yellow", "value": 0.4 },
+            { "color": "green", "value": 0.7 }
+          ]}
+        }
+      },
+      "targets": [{
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"finops\",container!=\"\"}[5m])) / sum(kube_pod_container_resource_requests{namespace=\"finops\",resource=\"cpu\",container!=\"\"})",
+        "legendFormat": "CPU Efficiency",
+        "instant": true
+      }]
+    },
+    {
+      "id": 6,
+      "title": "finops - Memory Efficiency",
+      "description": "Memory working set / Memory requested.",
+      "type": "gauge",
+      "gridPos": { "x": 20, "y": 0, "w": 4, "h": 4 },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit", "min": 0, "max": 1,
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "red", "value": null },
+            { "color": "yellow", "value": 0.4 },
+            { "color": "green", "value": 0.7 }
+          ]}
+        }
+      },
+      "targets": [{
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "expr": "sum(container_memory_working_set_bytes{namespace=\"finops\",container!=\"\"}) / sum(kube_pod_container_resource_requests{namespace=\"finops\",resource=\"memory\",container!=\"\"})",
+        "legendFormat": "Memory Efficiency",
+        "instant": true
+      }]
+    },
+    {
+      "id": 7,
+      "title": "CPU Usage vs Requested - finops (cores)",
+      "description": "Actual CPU usage vs requested per container. Gap = idle CPU cost.",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 4, "w": 12, "h": 8 },
+      "fieldConfig": {
+        "defaults": { "unit": "short", "custom": { "lineWidth": 2 } },
+        "overrides": [{
+          "matcher": { "id": "byFrameRefID", "options": "B" },
+          "properties": [{ "id": "custom.lineStyle", "value": { "dash": [8, 4], "fill": "dash" } }]
+        }]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum by(container) (rate(container_cpu_usage_seconds_total{namespace=\"finops\",container!=\"\"}[5m]))",
+          "legendFormat": "Usage - {{container}}"
+        },
+        {
+          "refId": "B",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum by(container) (kube_pod_container_resource_requests{namespace=\"finops\",resource=\"cpu\",container!=\"\"})",
+          "legendFormat": "Requested - {{container}}"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Memory Usage vs Requested - finops (bytes)",
+      "description": "Memory working set vs requested per container.",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 4, "w": 12, "h": 8 },
+      "fieldConfig": {
+        "defaults": { "unit": "bytes", "custom": { "lineWidth": 2 } },
+        "overrides": [{
+          "matcher": { "id": "byFrameRefID", "options": "B" },
+          "properties": [{ "id": "custom.lineStyle", "value": { "dash": [8, 4], "fill": "dash" } }]
+        }]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum by(container) (container_memory_working_set_bytes{namespace=\"finops\",container!=\"\"})",
+          "legendFormat": "Usage - {{container}}"
+        },
+        {
+          "refId": "B",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum by(container) (kube_pod_container_resource_requests{namespace=\"finops\",resource=\"memory\",container!=\"\"})",
+          "legendFormat": "Requested - {{container}}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Cost by Namespace - All Namespaces (USD/hr)",
+      "description": "CPU + RAM cost per namespace. Rates: $0.04/core-hr, $0.005/GB-hr.",
+      "type": "bargauge",
+      "gridPos": { "x": 0, "y": 12, "w": 12, "h": 8 },
+      "options": { "orientation": "horizontal", "reduceOptions": { "calcs": ["lastNotNull"] }, "displayMode": "gradient" },
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 4 } },
+      "targets": [{
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "expr": "sum by(namespace) (kube_pod_container_resource_requests{resource=\"cpu\",container!=\"\"}) * 0.04 / 24 + sum by(namespace) (kube_pod_container_resource_requests{resource=\"memory\",container!=\"\"}) / 1073741824 * 0.005 / 24",
+        "legendFormat": "{{namespace}}",
+        "instant": true
+      }]
+    },
+    {
+      "id": 10,
+      "title": "Worker Replica Count (KEDA scale-to-zero)",
+      "description": "Worker replicas over time. Zero replicas = zero worker CPU/RAM cost.",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 12, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "short", "min": 0, "max": 10 } },
+      "targets": [{
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "expr": "kube_deployment_status_replicas{namespace=\"finops\",deployment=\"worker\"}",
+        "legendFormat": "Worker Replicas"
+      }]
+    },
+    {
+      "id": 11,
+      "title": "CPU Throttling Rate - finops containers",
+      "description": "Throttled CFS periods / total periods. Zero at idle is expected.",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 20, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0 } },
+      "targets": [{
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "expr": "rate(container_cpu_cfs_throttled_periods_total{namespace=\"finops\",container!=\"\"}[5m]) / rate(container_cpu_cfs_periods_total{namespace=\"finops\",container!=\"\"}[5m])",
+        "legendFormat": "{{container}}"
+      }]
+    },
+    {
+      "id": 12,
+      "title": "API Request Rate (RPS)",
+      "description": "HTTP requests/sec to the API. Drives HPA scaling and CPU cost.",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 20, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "reqps" } },
+      "targets": [{
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "expr": "sum(rate(http_server_requests_seconds_count{application=\"finops-api\"}[2m]))",
+        "legendFormat": "API RPS"
+      }]
+    },
+    {
+      "id": 13,
+      "title": "OpenCost Measured Allocation - Actual API Results",
+      "type": "text",
+      "gridPos": { "x": 0, "y": 28, "w": 24, "h": 8 },
+      "options": {
+        "mode": "markdown",
+        "content": "## OpenCost Allocation Results - Measured 2026-12-17 (window: 1d)\n\n| Namespace | CPU Req | CPU Used | CPU Cost | RAM Req | RAM Used | RAM Cost | PV Cost | Total | CPU Eff | RAM Eff |\n|-----------|---------|----------|----------|---------|----------|----------|---------|-------|---------|--------|\n| finops | 0.0998 | 0.00024 | $0.0958 | 83.3 MiB | 46.1 MiB | $0.0098 | $0.0002 | $0.1058 | 0.24% | 55.3% |\n| monitoring | 0.5417 | 0.00639 | $0.0432 | 1067 MiB | 1010 MiB | $0.0104 | - | $0.0536 | 1.18% | 94.7% |\n| keda | 0.2917 | 0.00070 | $0.0233 | 292 MiB | 95 MiB | $0.0028 | - | $0.0261 | 0.24% | 32.6% |\n| kube-system | 1.4937 | 0.02529 | $0.1192 | 1803 MiB | 1093 MiB | $0.0176 | - | $0.1368 | 1.69% | 60.6% |\n| opencost | 0.0647 | 0.00003 | $0.0621 | 45.2 MiB | 6.7 MiB | $0.0053 | $0.0003 | $0.0677 | 0.29% | 19.2% |\n\nPricing (local Kind lab): CPU = $0.04/core-hr, RAM = $0.005/GB-hr, Storage = $0.0001/GB-hr\n\nSource: OpenCost 1.121.5 allocation API, window=1d, 2026-12-17. Kind runs on a single Windows host - no actual cloud billing."
+      }
+    }
+  ]
+}
+,"overwrite":true,"folderId":0}

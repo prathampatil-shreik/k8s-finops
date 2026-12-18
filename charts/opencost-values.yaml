@@ -1,0 +1,51 @@
+# OpenCost Helm values — chart 2.5.36 / app 1.121.5
+# Pinned for reproducibility. Verified against chart schema.
+# Pricing: illustrative local Kind lab rates (not actual cloud billing).
+
+opencost:
+  prometheus:
+    internal:
+      enabled: true
+      namespaceName: monitoring
+      serviceName: monitoring-kube-prometheus-prometheus
+      port: 9090
+
+  exporter:
+    replicas: 1
+    resources:
+      requests:
+        cpu: 10m
+        memory: 55Mi
+      limits:
+        cpu: 200m
+        memory: 256Mi
+
+  customPricing:
+    enabled: true
+    # provider must be "custom" per chart schema (not "default")
+    provider: custom
+    costModel:
+      description: "Illustrative local Kind lab pricing in USD per core-hour / GB-hour"
+      CPU: "0.04"
+      spotCPU: "0.04"
+      RAM: "0.005"
+      spotRAM: "0.005"
+      GPU: "0"
+      storage: "0.0001"
+      zoneNetworkEgress: "0"
+      regionNetworkEgress: "0"
+      internetNetworkEgress: "0"
+
+  metrics:
+    serviceMonitor:
+      enabled: false   # We apply the ServiceMonitor manually from monitoring/opencost-servicemonitor.yaml
+
+  ui:
+    enabled: true
+    resources:
+      requests:
+        cpu: 10m
+        memory: 55Mi
+      limits:
+        cpu: 100m
+        memory: 128Mi

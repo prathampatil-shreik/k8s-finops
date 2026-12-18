@@ -1,0 +1,38 @@
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  name: api-vpa
+  namespace: finops
+spec:
+  # Points to the Deployment we want VPA to observe.
+  # VPA reads the pod template from this Deployment to know which
+  # containers exist and what their current requests are.
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: api
+
+  updatePolicy:
+    # "Off" = recommendation-only mode.
+    # VPA will compute and store recommendations in its status field
+    # but will NEVER evict pods or patch resource requests automatically.
+    # This is mandatory to avoid interfering with the existing api-hpa.
+    updateMode: "Off"
+
+  resourcePolicy:
+    containerPolicies:
+      - containerName: api
+        # RequestsOnly means VPA only recommends cpu/memory requests.
+        # It will not suggest changes to limits, so our 500m/768Mi
+        # limits remain under our explicit control.
+        controlledValues: RequestsOnly
+        # Floor: VPA will never recommend below these values.
+        # A Spring Boot / Java 21 JVM needs at least this much to start.
+        minAllowed:
+          cpu: 50m
+          memory: 200Mi
+        # Ceiling: VPA will not recommend above these values.
+        # Keeps recommendations within our node capacity.
+        maxAllowed:
+          cpu: 2000m
+          memory: 1500Mi

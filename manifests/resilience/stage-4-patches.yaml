@@ -1,0 +1,95 @@
+# Stage 4 — Resource right-sizing patch for worker
+# Raises CPU request from 600m → 800m (VPA lower=519m, target=1101m)
+# Raises CPU limit from 1000m → 1500m to reduce throttling during CPU_INTENSITY bursts
+# Memory unchanged (VPA target 250Mi ≈ current request 256Mi)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  namespace: finops
+spec:
+  template:
+    spec:
+      priorityClassName: finops-standard
+      topologySpreadConstraints:
+        # Spread worker pods across the 3 worker nodes by hostname.
+        # whenUnsatisfiable: ScheduleAnyway — KEDA must be able to schedule
+        # pods even if spread is imperfect (e.g. when scaling from 0 to 1).
+        # DoNotSchedule would block the first pod if no spread is possible.
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: worker
+          matchLabelKeys:
+            - pod-template-hash
+      containers:
+        - name: worker
+          resources:
+            requests:
+              cpu: 800m
+              memory: 256Mi
+            limits:
+              cpu: 1500m
+              memory: 512Mi
+---
+# Stage 4 — API: add priority class and topology spread
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: finops
+spec:
+  template:
+    spec:
+      priorityClassName: finops-high
+      topologySpreadConstraints:
+        # Spread API pods across nodes. ScheduleAnyway is required because
+        # HPA can scale to 6 replicas across only 3 nodes — DoNotSchedule
+        # would block pods 4-6 when each node already has 1 pod (maxSkew=1
+        # would be violated). ScheduleAnyway still guides the scheduler to
+        # spread evenly but never blocks scheduling.
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: api
+          matchLabelKeys:
+            - pod-template-hash
+---
+# Stage 4 — Frontend: add priority class and topology spread
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: finops
+spec:
+  template:
+    spec:
+      priorityClassName: finops-low
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: frontend
+          matchLabelKeys:
+            - pod-template-hash
+---
+# Stage 4 — Redis: add priority class
+# No topology spread for Redis: it is a single-replica stateful deployment
+# with a ReadWriteOnce PVC. Spreading a single pod is meaningless, and
+# adding a spread constraint would not improve availability — it would only
+# add scheduling complexity. Redis resilience comes from the PDB above.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: finops
+spec:
+  template:
+    spec:
+      priorityClassName: finops-critical

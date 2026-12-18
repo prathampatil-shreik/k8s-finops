@@ -1,0 +1,32 @@
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  name: worker-vpa
+  namespace: finops
+spec:
+  # Points to the worker Deployment controlled by KEDA.
+  # VPA in Off mode is safe alongside KEDA because it never
+  # evicts pods or patches replicas — it only records recommendations.
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: worker
+
+  updatePolicy:
+    # "Off" is mandatory here. The worker replica count is owned by
+    # KEDA's ScaledObject. Any VPA eviction would fight KEDA and could
+    # cause tasks to be dropped from the processing set.
+    updateMode: "Off"
+
+  resourcePolicy:
+    containerPolicies:
+      - containerName: worker
+        controlledValues: RequestsOnly
+        # The worker runs a Java 21 JVM with CPU_INTENSITY workload.
+        # Floor prevents VPA from recommending values too small for the JVM.
+        minAllowed:
+          cpu: 50m
+          memory: 200Mi
+        maxAllowed:
+          cpu: 2000m
+          memory: 1500Mi

@@ -1,0 +1,44 @@
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: worker-scaledobject
+  namespace: finops
+spec:
+  # The deployment KEDA will scale.
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: worker
+
+  # KEDA polls the scaler every 10 seconds.
+  pollingInterval: 10
+
+  # After queue empties, wait 60 s before scaling to zero.
+  cooldownPeriod: 60
+
+  # Allow scale-to-zero when queue is empty.
+  minReplicaCount: 0
+
+  # Never exceed 10 worker pods.
+  maxReplicaCount: 10
+
+  # If the Redis scaler fails 3 consecutive polls, hold at 2 replicas
+  # instead of scaling to zero (protects against transient Redis issues).
+  fallback:
+    failureThreshold: 3
+    replicas: 2
+
+  triggers:
+    - type: redis
+      metadata:
+        # Fully-qualified DNS name required because KEDA runs in namespace
+        # "keda" and Redis runs in namespace "finops".
+        # Format: <service>.<namespace>.svc.cluster.local:<port>
+        address: redis.finops.svc.cluster.local:6379
+        # The Redis LIST key KEDA monitors.
+        listName: tasks:queue
+        # One replica per 10 queued tasks.
+        # desiredReplicas = ceil(queueLength / listLength)
+        listLength: "10"
+        # Use redis (not redis-cluster) for a single-node Redis.
+        enableTLS: "false"

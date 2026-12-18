@@ -1,0 +1,30 @@
+prometheus:
+  url: http://monitoring-kube-prometheus-prometheus.monitoring.svc
+  port: 9090
+
+rules:
+  default: false
+  custom:
+    - seriesQuery: 'http_server_requests_seconds_count{application="finops-api"}'
+      resources:
+        overrides:
+          namespace:
+            resource: namespace
+          pod:
+            resource: pod
+      name:
+        matches: "^http_server_requests_seconds_count$"
+        as: "http_requests_per_second"
+      metricsQuery: 'sum(rate(http_server_requests_seconds_count{application="finops-api",<<.LabelMatchers>>}[2m])) by (<<.GroupBy>>)'
+
+    - seriesQuery: 'http_server_requests_seconds_bucket{application="finops-api"}'
+      resources:
+        overrides:
+          namespace:
+            resource: namespace
+          pod:
+            resource: pod
+      name:
+        matches: "^http_server_requests_seconds_bucket$"
+        as: "http_request_duration_p95"
+      metricsQuery: 'histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{application="finops-api",<<.LabelMatchers>>}[2m])) by (le,<<.GroupBy>>))'

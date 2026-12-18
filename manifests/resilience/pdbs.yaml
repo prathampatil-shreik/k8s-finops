@@ -1,0 +1,51 @@
+# API PDB — HPA manages 1–6 replicas.
+# minAvailable: 1 ensures at least one API pod survives a voluntary disruption
+# (node drain, node upgrade). With HPA minReplicas=1 this means a drain will
+# block only if the API is at exactly 1 replica and no surge pod is ready yet.
+# The rolling update strategy (25% maxUnavailable) already handles this during
+# deployments, so the PDB adds protection specifically for node-level disruptions.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: api-pdb
+  namespace: finops
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: api
+---
+# Frontend PDB — 1 replica, stateless Nginx.
+# minAvailable: 1 prevents the frontend from being evicted during a drain
+# when it is the only replica. This keeps the UI reachable during maintenance.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: frontend-pdb
+  namespace: finops
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: frontend
+---
+# Redis PDB — single replica with persistent storage.
+# minAvailable: 1 prevents voluntary eviction of the Redis pod.
+# Redis is a single-instance deployment; losing it drops the queue.
+# A drain of the node hosting Redis will be blocked until Redis is
+# rescheduled and ready on another node (rolling update handles this).
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: redis-pdb
+  namespace: finops
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: redis
+# NOTE: No PDB for worker.
+# KEDA legitimately scales worker to 0 replicas when the queue is empty.
+# Any PDB with minAvailable >= 1 would block KEDA's scale-to-zero and
+# conflict with the ScaledObject's minReplicaCount: 0.
+# Worker resilience is provided by KEDA's automatic rescheduling on scale-up.

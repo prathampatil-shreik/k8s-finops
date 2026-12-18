@@ -1,0 +1,46 @@
+# Stage 5 — Workload labeling for FinOps showback
+#
+# PURPOSE: Adds team, environment and app.kubernetes.io/name labels to pod templates.
+# These labels survive pod recreation and are used by OpenCost for cost aggregation.
+# Existing selectors (app=*) are preserved — only additional labels are added.
+#
+# APPLICATION METHOD:
+# This file documents the intended labels. Apply with kubectl patch (NOT kubectl apply)
+# because a partial Deployment spec without spec.selector causes server-side apply to
+# null out the immutable selector field.
+#
+# Apply commands (PowerShell):
+#   kubectl patch deployment api      -n finops --type=merge -p '{"spec":{"template":{"metadata":{"labels":{"team":"platform","environment":"development","app.kubernetes.io/name":"api"}}}}}'
+#   kubectl patch deployment worker   -n finops --type=merge -p '{"spec":{"template":{"metadata":{"labels":{"team":"platform","environment":"development","app.kubernetes.io/name":"worker"}}}}}'
+#   kubectl patch deployment frontend -n finops --type=merge -p '{"spec":{"template":{"metadata":{"labels":{"team":"platform","environment":"development","app.kubernetes.io/name":"frontend"}}}}}'
+#   kubectl patch deployment redis    -n finops --type=merge -p '{"spec":{"template":{"metadata":{"labels":{"team":"platform","environment":"development","app.kubernetes.io/name":"redis"}}}}}'
+#
+# LABELS APPLIED:
+#   team: platform
+#   environment: development
+#   app.kubernetes.io/name: <workload>
+#
+# VERIFIED: 2026-12-17 — all four deployments patched, rollouts complete,
+#           api-hpa and worker-scaledobject unaffected.
+
+# Reference label definitions (informational — not applied directly with kubectl apply):
+
+# api:
+#   team: platform
+#   environment: development
+#   app.kubernetes.io/name: api
+
+# worker:
+#   team: platform
+#   environment: development
+#   app.kubernetes.io/name: worker
+
+# frontend:
+#   team: platform
+#   environment: development
+#   app.kubernetes.io/name: frontend
+
+# redis:
+#   team: platform
+#   environment: development
+#   app.kubernetes.io/name: redis
